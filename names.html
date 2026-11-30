@@ -2,12 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="invites.webmanifest">
+<meta name="theme-color" content="#6f8a68">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Invites">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <meta name="robots" content="noindex">
 <title>Send invites · Daniya & Kashif</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Georgia,"Times New Roman",serif;background:#f1e9d8;color:#3c3a36;min-height:100vh;padding:24px 18px 70px;-webkit-text-size-adjust:100%}
+body{font-family:Georgia,"Times New Roman",serif;background:#f1e9d8;color:#3c3a36;min-height:100vh;padding:calc(24px + env(safe-area-inset-top)) 18px calc(70px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%}
 main{max-width:430px;margin:0 auto}
 h1{font-size:25px;font-weight:400;font-style:italic;color:#56704f;text-wrap:balance}
 p.sub{font-size:15px;line-height:1.45;color:#7b766c;margin:6px 0 4px}
@@ -40,12 +48,28 @@ textarea{min-height:70px;resize:vertical;font-size:15px;line-height:1.4}
 #ok{font-size:14px;color:#56704f;min-height:20px;margin-top:10px}
 details{margin-top:26px;font-size:14px;color:#7b766c;border-top:1px solid #d8d2c0;padding-top:10px}
 summary{cursor:pointer;min-height:36px;display:flex;align-items:center}
+.who{position:fixed;inset:0;z-index:20;background:#f1e9d8;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+.who[hidden]{display:none}
+.who img{width:96px;height:96px;border-radius:22px;box-shadow:0 10px 22px -10px rgba(60,80,55,.7)}
+.who h2{font-size:26px;font-weight:400;font-style:italic;color:#56704f;margin-top:22px}
+.who p{font-size:15px;line-height:1.45;color:#7b766c;margin:8px 0 24px;max-width:300px}
+.who button{width:100%;max-width:300px;min-height:56px;margin-top:12px;border-radius:999px;border:1px solid #6f8a68;background:#6f8a68;color:#fff;font:inherit;font-size:19px;cursor:pointer}
+.me{font-size:13.5px;color:#7b766c;margin-top:8px}
+.me b{color:#56704f;font-weight:400;font-style:italic}
 </style>
 </head>
 <body>
+<div class="who" id="who" hidden role="dialog" aria-modal="true" aria-labelledby="whoH">
+  <img src="icon-192.png" alt="" width="96" height="96">
+  <h2 id="whoH">Who's sending?</h2>
+  <p>Asked once on this device, so each note is written in your voice.</p>
+  <button type="button" data-me="Kashif">Kashif</button>
+  <button type="button" data-me="Daniya">Daniya</button>
+</div>
 <main>
   <h1>Send the invitations</h1>
   <p class="sub">Fill in one guest, then tap the steps in order. Each opens their chat with the message already typed; you press send. This page is only for the two of you.</p>
+  <p class="me" id="me"></p>
 
   <span class="lab" id="viaL">Send with</span>
   <div class="seg" id="via" role="group" aria-labelledby="viaL"><button type="button" class="on" data-v="wa" aria-pressed="true">WhatsApp</button><button type="button" data-v="im" aria-pressed="false">iMessage</button></div>
@@ -80,9 +104,12 @@ summary{cursor:pointer;min-height:36px;display:flex;align-items:center}
   <details>
     <summary>Change the note or the addresses</summary>
     <label for="msgB">Note for Sangeet and wedding</label>
-    <textarea id="msgB">Hey! We're getting married 🎉 Please find our invites below. Sound on for the Sangeet!</textarea>
+    <textarea id="msgB">Hey {name}! {partner} and I are getting married 🎉 It wouldn't be the same without you, so please come celebrate with us. Invites below, sound on for the Sangeet!</textarea>
     <label for="msgW">Note for wedding only</label>
-    <textarea id="msgW">Hey! We're getting married 🎉 Please find our invite below.</textarea>
+    <textarea id="msgW">Hey {name}! {partner} and I are getting married 🎉 It wouldn't be the same without you, so please come celebrate with us. Invite below!</textarea>
+    <p class="hint">{name} becomes the guest's name and {partner} becomes the other one of you.</p>
+    <span class="lab">Who's sending from this device</span>
+    <div class="seg" id="meSeg" role="group" aria-label="Who is sending"><button type="button" data-me="Kashif" aria-pressed="false">Kashif</button><button type="button" data-me="Daniya" aria-pressed="false">Daniya</button></div>
     <label for="base">Wedding invitation address</label>
     <input id="base" type="url" inputmode="url" autocomplete="off">
     <label for="sg">Sangeet invitation address</label>
@@ -92,7 +119,10 @@ summary{cursor:pointer;min-height:36px;display:flex;align-items:center}
 <script>
 (function(){
   function $(i){return document.getElementById(i)}
-  var nm=$('nm'), tel=$('tel'), telh=$('telh'), base=$('base'), sg=$('sg'), msgB=$('msgB'), msgW=$('msgW'), ok=$('ok'), s=[$('s1'),$('s2'),$('s3')], cc='91', which='both', via='wa', b='';
+  var nm=$('nm'), tel=$('tel'), telh=$('telh'), base=$('base'), sg=$('sg'), msgB=$('msgB'), msgW=$('msgW'), ok=$('ok'), s=[$('s1'),$('s2'),$('s3')], cc='91', which='both', via='wa', b='', me='';
+  /* remembered on this device only; if storage is unavailable the page still works and simply asks again next time */
+  function load(k){ try{ return window.localStorage.getItem(k)||''; }catch(e){ return ''; } }
+  function save(k,v){ try{ window.localStorage.setItem(k,v); }catch(e){} }
   try{ b=new URL('./',location.href).href.split('?')[0].split('#')[0]; }catch(e){ b=''; }
   if(!/^https?:/.test(b)) b='https://daniyakashif.github.io/wedding/';
   base.value=b;
@@ -106,14 +136,18 @@ summary{cursor:pointer;min-height:36px;display:flex;align-items:center}
   function wedLink(){ var n=nm.value.replace(/[<>]/g,'').trim(), u=base.value.trim(); return n?u+(u.indexOf('?')<0?'?':'&')+'to='+encodeURIComponent(n):u; }
   /* WhatsApp opens a chat by number; Messages takes sms: with the text in body (the ?& form works on iPhone, Mac and Android) */
   function wa(num,text){ return via==='im'?'sms:+'+num+'?&body='+encodeURIComponent(text):'https://wa.me/'+num+'?text='+encodeURIComponent(text); }
-  function show(){ var num=number(), both=which==='both', note=(both?msgB:msgW).value.trim(), wl=wedLink(), sl=sg.value.trim();
+  function note(tpl){ var n=nm.value.replace(/[<>]/g,'').trim(), partner=me==='Daniya'?'Kashif':'Daniya';
+    return tpl.replace(/\s*\{name\}/g,n?' '+n:'').replace(/\{partner\}/g,partner).replace(/\s+/g,' ').trim(); }
+  function setMe(v){ me=v; save('dk_sender',v); $('who').hidden=true; $('me').innerHTML=''; var sp=document.createElement('span'); sp.textContent='Sending as '; var bb=document.createElement('b'); bb.textContent=v; $('me').appendChild(sp); $('me').appendChild(bb);
+    [].forEach.call(document.querySelectorAll('#meSeg button'),function(o){ var on=o.getAttribute('data-me')===v; o.classList.toggle('on',on); o.setAttribute('aria-pressed',on?'true':'false'); }); show(); }
+  function show(){ var num=number(), both=which==='both', note_=note((both?msgB:msgW).value), wl=wedLink(), sl=sg.value.trim();
     s[1].hidden=!both; s[2].querySelector('b').textContent=both?'3':'2';
-    $('s1t').textContent=note; $('s2t').textContent=sl; $('s3t').textContent=wl;
+    $('s1t').textContent=note_; $('s2t').textContent=sl; $('s3t').textContent=wl;
     var has=!!num; s.forEach(function(a){ a.classList.toggle('off',!has); if(via==='im'){ a.removeAttribute('target'); } else a.setAttribute('target','_blank'); });
     $('telL').textContent=via==='im'?'Phone number':'WhatsApp number';
     $('tip').textContent=via==='im'?'Each step opens Messages with the text typed. Add a line of your own if you like, press send, then come back here for the next step. The picture card shows once the link has been sent.':'In WhatsApp, wait a few seconds for the picture card to appear above the message box before you press send. Then come back here for the next step.';
     telh.className='hint'+(tel.value.trim()&&!has?' bad':''); telh.textContent=has?'Will open '+(via==='im'?'Messages':'the chat')+' for +'+num:(tel.value.trim()?'That number looks too short.':'10 digits is enough; the code on the left is added for you.');
-    s[0].href=has?wa(num,note):'#'; s[1].href=has?wa(num,sl):'#'; s[2].href=has?wa(num,wl):'#'; }
+    s[0].href=has?wa(num,note_):'#'; s[1].href=has?wa(num,sl):'#'; s[2].href=has?wa(num,wl):'#'; }
   function reset(){ s.forEach(function(a){ a.classList.remove('sent'); }); ok.textContent=''; }
   [nm,tel,base,sg,msgB,msgW].forEach(function(el){ el.addEventListener('input',function(){ if(el===nm||el===tel) reset(); show(); }); });
   [].forEach.call(document.querySelectorAll('.cc button'),function(bt){ bt.addEventListener('click',function(){ cc=bt.getAttribute('data-cc'); [].forEach.call(document.querySelectorAll('.cc button'),function(o){ o.classList.toggle('on',o===bt); o.setAttribute('aria-pressed',o===bt?'true':'false'); }); show(); }); });
@@ -127,7 +161,8 @@ summary{cursor:pointer;min-height:36px;display:flex;align-items:center}
     function done(){ ok.textContent='Wedding link copied.'; }
     function old(){ try{ var t=document.createElement('textarea'); t.value=l; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t); done(); }catch(e){ ok.textContent=l; } }
     if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(done,old); else old(); });
-  show();
+  [].forEach.call(document.querySelectorAll('[data-me]'),function(bt){ bt.addEventListener('click',function(){ setMe(bt.getAttribute('data-me')); }); });
+  me=load('dk_sender'); if(me==='Kashif'||me==='Daniya') setMe(me); else { me='Kashif'; $('who').hidden=false; show(); }
 })();
 </script>
 </body>

@@ -100,6 +100,10 @@ button{-webkit-tap-highlight-color:transparent}
 .cue span{display:block;font-size:10.5px;font-weight:600;letter-spacing:.34em;padding-left:.34em;text-transform:uppercase;margin-bottom:3px}
 .cue svg{width:18px;height:10px;animation:nudge 1.8s ease-in-out infinite}
 @keyframes nudge{50%{transform:translateY(5px)}}
+/* a small 'scroll down' cue for the parts that have no cue of their own */
+.down{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:8px;padding:7px 13px 7px 16px;border-radius:999px;background:rgba(40,14,44,.62);color:#f6e7bf;font-size:10.5px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .45s ease}
+.down.on{opacity:1}
+.down svg{width:14px;height:9px;flex:none;animation:nudge 1.8s ease-in-out infinite}
 
 .rise{opacity:0;transform:translate3d(0,34px,0);transition:opacity 1s ease,transform 1.1s cubic-bezier(.2,.7,.2,1)}
 .rise.in{opacity:1;transform:none}
@@ -261,7 +265,7 @@ button{-webkit-tap-highlight-color:transparent}
       <h1 class="foil" id="names">Daniya &amp; Kashif</h1>
       <em>invite you to their wedding</em>
     </div>
-    <div class="cue" id="cue" aria-hidden="true"><span>Scroll</span><svg viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l8 8 8-8"/></svg></div>
+    <div class="cue" id="cue" aria-hidden="true"><span>Scroll down</span><svg viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l8 8 8-8"/></svg></div>
   </section>
 
   <section class="s-note">
@@ -334,6 +338,7 @@ button{-webkit-tap-highlight-color:transparent}
   </section>
 </div>
 
+<div class="down" id="down" aria-hidden="true">Scroll down<svg viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l8 8 8-8"/></svg></div>
 <div class="seam" id="seam"></div>
 <div class="env" id="env" role="button" tabindex="0" aria-label="Pull the ribbon to open the invitation">
   <div class="ebox" id="ebox">
@@ -451,6 +456,11 @@ button{-webkit-tap-highlight-color:transparent}
     at=best; var r2=R[best]; if(y>=r2[0]&&y<=r2[1]) return; go(dir>0?r2[0]:r2[1]); }
   function onScroll(){ clearTimeout(restT); restT=setTimeout(rest,170); if(locked){ var sy=window.pageYOffset||0; if(sy>lockY+1){ window.scrollTo(0,lockY); act(); } else if(sy<lockY-24&&!held) unlock(); } if(sTick) return; sTick=true; requestAnimationFrame(function(){ sTick=false; apply(); }); }
   window.addEventListener('scroll',onScroll,{passive:true});
+  /* the 'scroll down' cue: shown once the page has come to rest on the note or on either card */
+  var downEl=document.getElementById('down'), downT=0;
+  function downNow(){ if(!ready||touching||held){ downEl.classList.remove('on'); return; } var y=window.pageYOffset||0, R=ranges(), on=false; [1,2,4].forEach(function(k){ if(y>=R[k][0]-8&&y<=R[k][1]+8&&stopEls[k].getBoundingClientRect().bottom<=VH-42) on=true; }); downEl.classList.toggle('on',on); }
+  function downSoon(){ downEl.classList.remove('on'); clearTimeout(downT); downT=setTimeout(downNow,650); }
+  window.addEventListener('scroll',downSoon,{passive:true}); document.addEventListener('touchstart',downSoon,{passive:true}); document.addEventListener('touchend',downSoon,{passive:true});
 
   /* ----- pulling the moon down ----- */
   var held=false, my0=0, m0=0;

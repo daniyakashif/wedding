@@ -22,7 +22,8 @@ p.sub{font-size:15px;line-height:1.45;color:#7b766c;margin:6px 0 4px}
 label,.lab{display:block;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#7b766c;margin:20px 0 6px}
 input[type=text],input[type=tel],input[type=url],textarea{width:100%;font:inherit;font-size:17px;padding:12px 14px;border:1px solid #b9c4b2;border-radius:10px;background:#fffdf8;color:#3c3a36}
 input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px solid #7f9a78;outline-offset:2px}
-textarea{min-height:70px;resize:vertical;font-size:15px;line-height:1.4}
+#s1t{white-space:pre-line}
+textarea{min-height:150px;resize:vertical;font-size:15px;line-height:1.4}
 .ph{display:flex;gap:8px}
 .ph .cc{display:flex;flex:none;border:1px solid #b9c4b2;border-radius:10px;overflow:hidden;background:#fffdf8}
 .ph .cc button{min-width:54px;min-height:48px;border:0;background:transparent;font:inherit;font-size:15px;color:#56704f;cursor:pointer}
@@ -107,7 +108,8 @@ summary{cursor:pointer;min-height:36px;display:flex;align-items:center}
     <textarea id="msgB">Hey {name}! {partner} and I are getting married 🎉 It wouldn't be the same without you, so please come celebrate with us. Invites below, sound on for the Sangeet!</textarea>
     <label for="msgW">Note for wedding only</label>
     <textarea id="msgW">Hey {name}! {partner} and I are getting married 🎉 It wouldn't be the same without you, so please come celebrate with us. Invite below!</textarea>
-    <p class="hint">{name} becomes the guest's name and {partner} becomes the other one of you.</p>
+    <p class="hint">{name} becomes the guest's name and {partner} becomes the other one of you. Any change you make here is kept on this phone for the next guest.</p>
+    <button class="btn" id="orig" type="button">Put the original note back</button>
     <span class="lab">Who's sending from this device</span>
     <div class="seg" id="meSeg" role="group" aria-label="Who is sending"><button type="button" data-me="Kashif" aria-pressed="false">Kashif</button><button type="button" data-me="Daniya" aria-pressed="false">Daniya</button></div>
     <label for="base">Wedding invitation address</label>
@@ -136,9 +138,13 @@ summary{cursor:pointer;min-height:36px;display:flex;align-items:center}
   function wedLink(){ var n=nm.value.replace(/[<>]/g,'').trim(), u=base.value.trim(); return n?u+(u.indexOf('?')<0?'?':'&')+'to='+encodeURIComponent(n):u; }
   /* WhatsApp opens a chat by number; Messages takes sms: with the text in body (the ?& form works on iPhone, Mac and Android) */
   function wa(num,text){ return via==='im'?'sms:+'+num+'?&body='+encodeURIComponent(text):'https://wa.me/'+num+'?text='+encodeURIComponent(text); }
+  /* each sender has their own starting note; edits are kept per sender on this device */
+  var KN="Hey {name}! {partner} and I are getting married 🎉 It wouldn't be the same without you, so please come celebrate with us. ", DN="Hiiiiiiii {name},\nThe wedding era is officially here!!!\n\n💍 Alhamdulillah, I’m getting married and it’s time to turn all those wedding conversations into actual wedding celebrations!\n\nSharing my invites with you. Please come celebrate and dance like nobody’s watching and make some unforgettable memories together.\n\nYour presence is non-negotiable, okay. Can’t wait to see you all! ❤️\n\nLove, Daniya & Kashif ❤️";
+  var DEF={Kashif:{B:KN+"Invites below, sound on for the Sangeet!",W:KN+"Invite below!"},Daniya:{B:DN,W:DN}};
+  function fillNotes(){ var d=DEF[me]||DEF.Kashif; msgB.value=load('dk_note_'+me+'_B')||d.B; msgW.value=load('dk_note_'+me+'_W')||d.W; }
   function note(tpl){ var n=nm.value.replace(/[<>]/g,'').trim(), partner=me==='Daniya'?'Kashif':'Daniya';
-    return tpl.replace(/\s*\{name\}/g,n?' '+n:'').replace(/\{partner\}/g,partner).replace(/\s+/g,' ').trim(); }
-  function setMe(v){ me=v; save('dk_sender',v); $('who').hidden=true; $('me').innerHTML=''; var sp=document.createElement('span'); sp.textContent='Sending as '; var bb=document.createElement('b'); bb.textContent=v; $('me').appendChild(sp); $('me').appendChild(bb);
+    return tpl.replace(/[ \t]*\{name\}/g,n?' '+n:'').replace(/\{partner\}/g,partner).replace(/[ \t]+/g,' ').replace(/ ?\n ?/g,'\n').replace(/\n{3,}/g,'\n\n').trim(); }
+  function setMe(v){ me=v; save('dk_sender',v); fillNotes(); $('who').hidden=true; $('me').innerHTML=''; var sp=document.createElement('span'); sp.textContent='Sending as '; var bb=document.createElement('b'); bb.textContent=v; $('me').appendChild(sp); $('me').appendChild(bb);
     [].forEach.call(document.querySelectorAll('#meSeg button'),function(o){ var on=o.getAttribute('data-me')===v; o.classList.toggle('on',on); o.setAttribute('aria-pressed',on?'true':'false'); }); show(); }
   function show(){ var num=number(), both=which==='both', note_=note((both?msgB:msgW).value), wl=wedLink(), sl=sg.value.trim();
     s[1].hidden=!both; s[2].querySelector('b').textContent=both?'3':'2';
@@ -149,7 +155,8 @@ summary{cursor:pointer;min-height:36px;display:flex;align-items:center}
     telh.className='hint'+(tel.value.trim()&&!has?' bad':''); telh.textContent=has?'Will open '+(via==='im'?'Messages':'the chat')+' for +'+num:(tel.value.trim()?'That number looks too short.':'10 digits is enough; the code on the left is added for you.');
     s[0].href=has?wa(num,note_):'#'; s[1].href=has?wa(num,sl):'#'; s[2].href=has?wa(num,wl):'#'; }
   function reset(){ s.forEach(function(a){ a.classList.remove('sent'); }); ok.textContent=''; }
-  [nm,tel,base,sg,msgB,msgW].forEach(function(el){ el.addEventListener('input',function(){ if(el===nm||el===tel) reset(); show(); }); });
+  [nm,tel,base,sg,msgB,msgW].forEach(function(el){ el.addEventListener('input',function(){ if(el===nm||el===tel) reset(); if(el===msgB) save('dk_note_'+me+'_B',msgB.value); if(el===msgW) save('dk_note_'+me+'_W',msgW.value); show(); }); });
+  $('orig').addEventListener('click',function(){ try{ window.localStorage.removeItem('dk_note_'+me+'_B'); window.localStorage.removeItem('dk_note_'+me+'_W'); }catch(e){} fillNotes(); show(); ok.textContent='Original note is back.'; });
   [].forEach.call(document.querySelectorAll('.cc button'),function(bt){ bt.addEventListener('click',function(){ cc=bt.getAttribute('data-cc'); [].forEach.call(document.querySelectorAll('.cc button'),function(o){ o.classList.toggle('on',o===bt); o.setAttribute('aria-pressed',o===bt?'true':'false'); }); show(); }); });
   [].forEach.call(document.querySelectorAll('#which button'),function(bt){ bt.addEventListener('click',function(){ which=bt.getAttribute('data-w'); [].forEach.call(document.querySelectorAll('#which button'),function(o){ o.classList.toggle('on',o===bt); o.setAttribute('aria-pressed',o===bt?'true':'false'); }); reset(); show(); }); });
   function setCC(v){ cc=v; [].forEach.call(document.querySelectorAll('.cc button'),function(o){ var on=o.getAttribute('data-cc')===v; o.classList.toggle('on',on); o.setAttribute('aria-pressed',on?'true':'false'); }); }
@@ -162,7 +169,7 @@ summary{cursor:pointer;min-height:36px;display:flex;align-items:center}
     function old(){ try{ var t=document.createElement('textarea'); t.value=l; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t); done(); }catch(e){ ok.textContent=l; } }
     if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(done,old); else old(); });
   [].forEach.call(document.querySelectorAll('[data-me]'),function(bt){ bt.addEventListener('click',function(){ setMe(bt.getAttribute('data-me')); }); });
-  me=load('dk_sender'); if(me==='Kashif'||me==='Daniya') setMe(me); else { me='Kashif'; $('who').hidden=false; show(); }
+  me=load('dk_sender'); if(me==='Kashif'||me==='Daniya') setMe(me); else { me='Kashif'; fillNotes(); $('who').hidden=false; show(); }
 })();
 </script>
 </body>
